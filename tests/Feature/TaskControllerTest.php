@@ -207,4 +207,72 @@ class TaskControllerTest extends TestCase
         $response->assertRedirect(route('tasks.index'));
         $this->assertDatabaseMissing('tasks', ['id' => $task->id]);
     }
+
+        // --- 認可テスト ---
+
+    /** @test */
+    public function 他人のタスク詳細にアクセスすると403エラーになる(): void
+    {
+        // Arrange
+        $user = User::factory()->create();
+        $otherUser = User::factory()->create();
+        $task = Task::factory()->create(['user_id' => $otherUser->id]);
+
+        // Act
+        $response = $this->actingAs($user)->get(route('tasks.show', $task));
+
+        // Assert
+        $response->assertForbidden(); // 403
+    }
+
+    /** @test */
+    public function 他人のタスク編集画面にアクセスすると403エラーになる(): void
+    {
+        // Arrange
+        $user = User::factory()->create();
+        $otherUser = User::factory()->create();
+        $task = Task::factory()->create(['user_id' => $otherUser->id]);
+
+        // Act
+        $response = $this->actingAs($user)->get(route('tasks.edit', $task));
+
+        // Assert
+        $response->assertForbidden();
+    }
+
+    /** @test */
+    public function 他人のタスクを更新しようとすると403エラーになる(): void
+    {
+        // Arrange
+        $user = User::factory()->create();
+        $otherUser = User::factory()->create();
+        $task = Task::factory()->create(['user_id' => $otherUser->id]);
+        $category = Category::factory()->create();
+
+        // Act
+        $response = $this->actingAs($user)->put(route('tasks.update', $task), [
+            'title' => '不正な更新',
+            'priority' => 2,
+            'category_id' => $category->id,
+        ]);
+
+        // Assert
+        $response->assertForbidden();
+    }
+
+    /** @test */
+    public function 他人のタスクを削除しようとすると403エラーになる(): void
+    {
+        // Arrange
+        $user = User::factory()->create();
+        $otherUser = User::factory()->create();
+        $task = Task::factory()->create(['user_id' => $otherUser->id]);
+
+        // Act
+        $response = $this->actingAs($user)->delete(route('tasks.destroy', $task));
+
+        // Assert
+        $response->assertForbidden();
+    }
+
 }
